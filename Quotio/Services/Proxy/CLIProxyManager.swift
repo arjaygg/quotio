@@ -466,6 +466,11 @@ final class CLIProxyManager {
         routing:
           strategy: "round-robin"
 
+        model-routing:
+          enabled: false
+          dry-run: false
+          rules: []
+
         quota-exceeded:
           switch-project: true
           switch-preview-model: true
@@ -1890,8 +1895,13 @@ extension CLIProxyManager {
         
         routing:
           strategy: "round-robin"
+
+        model-routing:
+          enabled: false
+          dry-run: false
+          rules: []
         """
-        
+
         try? testConfig.write(toFile: testConfigPath, atomically: true, encoding: .utf8)
         return testConfigPath
     }

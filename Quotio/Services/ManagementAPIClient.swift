@@ -468,6 +468,36 @@ actor ManagementAPIClient {
         _ = try await makeRequest("/api-keys?index=\(index)", method: "DELETE")
     }
     
+    // MARK: - Model Routing
+
+    /// Fetch model routing enabled status
+    func getModelRoutingEnabled() async throws -> ModelRoutingEnabledResponse {
+        let data = try await makeRequest("/model-routing/enabled")
+        return try JSONDecoder().decode(ModelRoutingEnabledResponse.self, from: data)
+    }
+
+    /// Set model routing enabled/dry-run status
+    func setModelRoutingEnabled(enabled: Bool? = nil, dryRun: Bool? = nil) async throws -> ModelRoutingEnabledResponse {
+        var body: [String: Bool] = [:]
+        if let enabled = enabled { body["enabled"] = enabled }
+        if let dryRun = dryRun { body["dry_run"] = dryRun }
+        let bodyData = try JSONEncoder().encode(body)
+        let data = try await makeRequest("/model-routing/enabled", method: "PUT", body: bodyData)
+        return try JSONDecoder().decode(ModelRoutingEnabledResponse.self, from: data)
+    }
+
+    /// Fetch model routing rules
+    func getModelRoutingRules() async throws -> [ModelRoutingRule] {
+        let data = try await makeRequest("/model-routing/rules")
+        return try JSONDecoder().decode([ModelRoutingRule].self, from: data)
+    }
+
+    /// Set model routing rules
+    func setModelRoutingRules(_ rules: [ModelRoutingRule]) async throws {
+        let bodyData = try JSONEncoder().encode(rules)
+        _ = try await makeRequest("/model-routing/rules", method: "PUT", body: bodyData)
+    }
+
     // MARK: - Proxy Version & Health
     
     /// Fetch the latest proxy version available from the running proxy.
@@ -700,6 +730,81 @@ nonisolated struct SwitchPreviewModelResponse: Codable, Sendable {
     
     enum CodingKeys: String, CodingKey {
         case switchPreviewModel = "switch-preview-model"
+    }
+}
+
+// MARK: - Model Routing Types
+
+nonisolated struct ModelRoutingEnabledResponse: Codable, Sendable {
+    let enabled: Bool
+    let dryRun: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case enabled
+        case dryRun = "dry_run"
+    }
+}
+
+nonisolated struct ModelRoutingCondition: Codable, Identifiable, Hashable, Sendable {
+    let id: UUID
+    var type: String
+    var `operator`: String
+    var value: String
+
+    init(id: UUID = UUID(), type: String, operator: String, value: String) {
+        self.id = id
+        self.type = type
+        self.operator = `operator`
+        self.value = value
+    }
+
+    // Custom coding to handle that 'id' is local-only (not sent to API)
+    enum CodingKeys: String, CodingKey {
+        case type, value
+        case `operator` = "operator"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = UUID()
+        self.type = try container.decode(String.self, forKey: .type)
+        self.operator = try container.decode(String.self, forKey: .operator)
+        self.value = try container.decode(String.self, forKey: .value)
+    }
+}
+
+nonisolated struct ModelRoutingRule: Codable, Identifiable, Hashable, Sendable {
+    let id: UUID
+    var name: String
+    var conditions: [ModelRoutingCondition]
+    var targetModel: String
+    var priority: Int
+    var enabled: Bool?
+
+    var isEnabled: Bool { enabled ?? true }
+
+    init(id: UUID = UUID(), name: String, conditions: [ModelRoutingCondition] = [], targetModel: String, priority: Int, enabled: Bool? = nil) {
+        self.id = id
+        self.name = name
+        self.conditions = conditions
+        self.targetModel = targetModel
+        self.priority = priority
+        self.enabled = enabled
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, conditions, priority, enabled
+        case targetModel = "target-model"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = UUID()
+        self.name = try container.decode(String.self, forKey: .name)
+        self.conditions = try container.decode([ModelRoutingCondition].self, forKey: .conditions)
+        self.targetModel = try container.decode(String.self, forKey: .targetModel)
+        self.priority = try container.decode(Int.self, forKey: .priority)
+        self.enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled)
     }
 }
 
