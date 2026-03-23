@@ -426,6 +426,12 @@ struct ContentView: View {
                             }
                             .tag(NavigationPage.fallback)
 
+                            HStack(spacing: 6) {
+                                Label("nav.modelRouting".localized(), systemImage: "arrow.triangle.swap")
+                                ExperimentalBadge()
+                            }
+                            .tag(NavigationPage.modelRouting)
+
                             if modeManager.currentMode.supportsAgentConfig {
                                 Label("nav.agents".localized(), systemImage: "terminal")
                                     .tag(NavigationPage.agents)
@@ -510,6 +516,8 @@ struct ContentView: View {
                 ProvidersScreen()
             case .fallback:
                 FallbackScreen()
+            case .modelRouting:
+                ModelRoutingScreen()
             case .agents:
                 AgentSetupScreen()
             case .apiKeys:
