@@ -650,7 +650,8 @@ nonisolated struct RemoteProxyConfig: Codable, Sendable {
     let loggingToFile: Bool?
     let requestLog: Bool?
     let quotaExceeded: RemoteProxyQuotaExceededConfig?
-    
+    let modelRouting: RemoteProxyModelRoutingConfig?
+
     enum CodingKeys: String, CodingKey {
         case debug
         case proxyURL = "proxy-url"
@@ -660,6 +661,21 @@ nonisolated struct RemoteProxyConfig: Codable, Sendable {
         case loggingToFile = "logging-to-file"
         case requestLog = "request-log"
         case quotaExceeded = "quota-exceeded"
+        case modelRouting = "model-routing"
+    }
+}
+
+nonisolated struct RemoteProxyModelRoutingConfig: Codable, Sendable {
+    let enabled: Bool?
+    let dryRun: Bool?
+    let rules: [ModelRoutingRule]?
+    let defaultModel: String?
+
+    enum CodingKeys: String, CodingKey {
+        case enabled
+        case dryRun = "dry-run"
+        case rules
+        case defaultModel = "default-model"
     }
 }
 
